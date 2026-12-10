@@ -48,7 +48,7 @@ right where your files are, **without internet**.
 - **100% offline**: no uploads, no account, no telemetry, no ads.
 - **One gesture**: drag, tap a key, drop on a slice.
 - **Safe**: conversions never touch the originals; new files never overwrite anything (`photo (1).png`).
-- **Free and open source** (MIT). Nothing to install: ffmpeg and pdfium are bundled.
+- **Free and open source** (MIT). Nothing to install: ffmpeg, pdfium and the background removal model are bundled.
 
 ## How to use
 
@@ -88,10 +88,10 @@ The same wheels open under the mouse; click a slice. *Open With → Mandarino* w
 
 | Files | Convert (<kbd>Shift</kbd>) |
 |-------|----------------------------|
-| **Images** — JPG, PNG, WebP, BMP, TIFF, GIF, ICO, HEIC, AVIF | to JPG, PNG, WebP, BMP, TIFF, GIF, ICO, PDF · several images into **one PDF** · **50%** size · **Compress** · phone photos keep their orientation |
+| **Images** — JPG, PNG, WebP, BMP, TIFF, GIF, ICO, HEIC, AVIF | to JPG, PNG, WebP, BMP, TIFF, GIF, ICO, PDF · several images into **one PDF** · **50%** size · **Compress** · **No BG** (remove the background, offline AI) · phone photos keep their orientation |
 | **Video** — MP4, MOV, MKV, WebM, AVI, WMV, FLV, MPG, 3GP, TS, MTS | to MP4, MKV, MOV, WebM, AVI · **animated GIF** · **extract MP3** · **Compress** (H.264, up to 1080p) · **Mute** |
 | **Audio** — MP3, WAV, FLAC, M4A, AAC, OGG, Opus, WMA, AIFF, AMR | to MP3, WAV, FLAC, M4A, OGG, Opus |
-| **PDF** | pages to PNG or JPG · **Merge** · **Split**: choose *from page* / *to page*, then one PDF or one file per page |
+| **PDF** | pages to PNG or JPG · **Merge** · **Split**: choose *from page* / *to page*, then one PDF or one file per page · **Add**: pick PDFs or images that go at the end of the PDF |
 
 **Actions** (<kbd>Ctrl</kbd>) work on any file and on folders: send with **Bluetooth**, **Copy** to the clipboard, copy the **Path**, **Move to…** a folder chosen inside the wheel.
 
@@ -135,7 +135,7 @@ Uninstall: `mandarino --uninstall`, then delete `~/.local/share/mandarino` and `
  Windows: drag in Explorer ─► hooks ─Shift/Ctrl─► wheel (OLE drop target) ─drop─┐
  Linux:   right click ─► mandarino [--actions] FILES ─► wheel (X11 + cairo) ─click─┤
                                                                                     ▼
-          engine ─► ffmpeg (audio, video, some images) · pdfium (PDF) · Go stdlib (JPG/PNG/GIF/BMP/ICO, PDF writer)
+          engine ─► ffmpeg (audio, video, some images) · pdfium (PDF) · ONNX Runtime + IS-Net (No BG) · Go stdlib (JPG/PNG/GIF/BMP/ICO, PDF writer)
           actions ─► clipboard · move · Bluetooth
 ```
 
@@ -161,7 +161,7 @@ cd mandarino-file-converter
 GOOS=windows GOARCH=amd64 go build -ldflags "-H=windowsgui" -o Mandarino.exe .   # Windows (from any OS)
 go build -o mandarino .                                                          # Linux
 
-scripts/fetch-deps.sh && scripts/build.sh 1.0.0    # release archives with ffmpeg and pdfium, in dist/
+scripts/fetch-deps.sh && scripts/build.sh 1.1.0    # release archives with ffmpeg, pdfium and ONNX Runtime, in dist/
 ```
 
 Tests: `sudo apt install ffmpeg && scripts/fetch-deps.sh linux && MANDARINO_TOOLS=$PWD/third_party/linux go test ./...`
@@ -185,4 +185,4 @@ Issues and pull requests are welcome: new formats, actions, translations, file-m
 ## License
 
 Mandarino is released under the [MIT License](LICENSE).
-Release archives bundle [FFmpeg](https://ffmpeg.org) (GPL) and [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD/Apache): see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Release archives bundle [FFmpeg](https://ffmpeg.org) (GPL) [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD/Apache), [ONNX Runtime](https://onnxruntime.ai) (MIT) and the [IS-Net](https://github.com/xuebinqin/DIS) model (Apache-2.0): see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

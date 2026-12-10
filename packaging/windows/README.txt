@@ -38,14 +38,18 @@ Nothing is uploaded: everything happens on your PC.
 WHAT IT CONVERTS
 - Images (JPG, PNG, WebP, BMP, TIFF, GIF, ICO, HEIC, AVIF):
   to JPG, PNG, WebP, BMP, TIFF, GIF, ICO, PDF; "One PDF" for several images;
-  50% (half the size); Compress.
+  50% (half the size); Compress; No BG (removes the background and saves a
+  transparent PNG, with an AI model that runs on your PC: the first photo
+  takes a few seconds longer).
 - Video (MP4, MOV, MKV, WebM, AVI, WMV, FLV, MPG, 3GP, TS, MTS):
   to MP4, MKV, MOV, WebM, AVI; animated GIF; extract MP3; Compress; Mute.
 - Audio (MP3, WAV, FLAC, M4A, AAC, OGG, Opus, WMA, AIFF, AMR):
   to MP3, WAV, FLAC, M4A, OGG, Opus.
 - PDF: pages to PNG or JPG; Merge (several PDFs); Split: with one PDF the
   wheel asks "from page / to page" (click, mouse wheel or type the
-  numbers), then Extract (one PDF) or One per page.
+  numbers), then Extract (one PDF) or One per page. Add (one PDF): choose
+  other PDFs or images in the Open window, they go at the end
+  ("name (merged).pdf", the original is not changed).
 
 UNINSTALL
 Icon menu > untick "Start with Windows" > Quit. Then delete the folder.
@@ -54,4 +58,7 @@ FILES (keep them together)
 - Mandarino.exe   the program
 - ffmpeg.exe      audio/video/image engine (FFmpeg, GPL)
 - pdfium.dll      PDF engine (PDFium, BSD/Apache)
+- onnxruntime.dll AI engine for No BG (ONNX Runtime, MIT)
+- models\         background removal model (IS-Net, Apache-2.0)
+- msvcp140*.dll, vcruntime140*.dll   Visual C++ runtime used by onnxruntime.dll
 - licenses\       licenses of Mandarino and of the bundled components

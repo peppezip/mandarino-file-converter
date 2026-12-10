@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -113,5 +114,16 @@ func TestFolderBrowser(t *testing.T) {
 	x, y = point(w, 2, len(w.fd.view))
 	if out := w.Click(x, y); out.Op != "" || w.fd.dir != filepath.Join(dir, "dir01") {
 		t.Fatalf("click: %+v %s", out, w.fd.dir)
+	}
+}
+
+func TestAppendOrder(t *testing.T) {
+	got := appendFiles("doc.pdf", []string{`C:\s\scan 10.jpg`, `C:\s\Scan 2.jpg`, `C:\s\annex.pdf`, `C:\s\scan 1.jpg`})
+	want := []string{"doc.pdf", `C:\s\annex.pdf`, `C:\s\scan 1.jpg`, `C:\s\Scan 2.jpg`, `C:\s\scan 10.jpg`}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("got %v", got)
+	}
+	if !naturalLess("page 007", "page 10") || naturalLess("b", "a") || !naturalLess("a", "a1") {
+		t.Fatal("naturalLess")
 	}
 }

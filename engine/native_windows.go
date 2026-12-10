@@ -9,10 +9,14 @@ import (
 	"unsafe"
 )
 
-// Windows side of the pdfium bindings: pdfium.dll is loaded with LoadLibrary
-// (syscall.LazyDLL) and called through syscall, no cgo needed.
+// Windows side of the native bindings (pdfium, ONNX Runtime): the DLLs are
+// loaded with LoadLibrary (syscall.LazyDLL) and called through syscall, no cgo
+// needed.
 
-const libName = "pdfium.dll"
+const (
+	libName = "pdfium.dll"      // PDF engine
+	ortName = "onnxruntime.dll" // AI runtime used to remove backgrounds
+)
 
 var (
 	kernel32      = syscall.NewLazyDLL("kernel32.dll")
@@ -22,7 +26,7 @@ var (
 
 	winCallbackOnce sync.Once
 	winCallback     uintptr
-	winLib          *winNative // library used by the write callback
+	winLib          *winNative // pdfium library, used by the write callback
 )
 
 type winNative struct {
@@ -44,12 +48,18 @@ func (n *winNative) open(path string, funcs []string) error {
 		}
 		n.procs[f] = p
 	}
-	winLib = n
 	return nil
 }
 
 func (n *winNative) call(fn string, args ...uintptr) uintptr {
 	r, _, _ := n.procs[fn].Call(args...)
+	return r
+}
+
+func (n *winNative) sym(fn string) uintptr { return n.procs[fn].Addr() }
+
+func (n *winNative) callPtr(fn uintptr, args ...uintptr) uintptr {
+	r, _, _ := syscall.SyscallN(fn, args...)
 	return r
 }
 
@@ -90,3 +100,6 @@ func (n *winNative) writeCallback() uintptr {
 	})
 	return winCallback
 }
+
+// setWriteLib records the pdfium library used by the write callback.
+func setWriteLib(n native) { winLib = n.(*winNative) }

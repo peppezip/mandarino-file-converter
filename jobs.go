@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -110,4 +112,54 @@ func (j *job) lastOutput() string {
 func (j *job) succeeded() bool {
 	_, _, r := j.state()
 	return r != nil && len(r.Failed) == 0
+}
+
+// appendAction runs after "Add" on a PDF, once the user has chosen the
+// documents: the PDF comes first, the chosen files follow (see engine.Run).
+var appendAction = engine.Action{ID: "pdf:append", Label: "Add", Desc: "Add documents to the PDF"}
+
+// addFilter lists what "Add" accepts, for the file dialogs.
+var addFilter = []string{"pdf", "jpg", "jpeg", "png", "webp", "bmp", "tif", "tiff", "gif", "heic", "heif", "avif"}
+
+// appendFiles returns the input of appendAction: the PDF, then the chosen
+// documents in natural name order ("scan 2" before "scan 10"), because file
+// dialogs do not report the order in which files were clicked.
+func appendFiles(pdf string, chosen []string) []string {
+	sorted := append([]string(nil), chosen...)
+	sort.SliceStable(sorted, func(i, j int) bool { return naturalLess(filepath.Base(sorted[i]), filepath.Base(sorted[j])) })
+	return append([]string{pdf}, sorted...)
+}
+
+// naturalLess compares names case-insensitively, with runs of digits compared
+// by value, like File Explorer does.
+func naturalLess(a, b string) bool {
+	a, b = strings.ToLower(a), strings.ToLower(b)
+	for a != "" && b != "" {
+		da, db := digitRun(a), digitRun(b)
+		if da > 0 && db > 0 {
+			na, nb := strings.TrimLeft(a[:da], "0"), strings.TrimLeft(b[:db], "0")
+			if len(na) != len(nb) {
+				return len(na) < len(nb)
+			}
+			if na != nb {
+				return na < nb
+			}
+			a, b = a[da:], b[db:]
+			continue
+		}
+		if a[0] != b[0] {
+			return a[0] < b[0]
+		}
+		a, b = a[1:], b[1:]
+	}
+	return len(a) < len(b)
+}
+
+// digitRun is the number of ASCII digits at the start of s.
+func digitRun(s string) int {
+	n := 0
+	for n < len(s) && s[n] >= '0' && s[n] <= '9' {
+		n++
+	}
+	return n
 }

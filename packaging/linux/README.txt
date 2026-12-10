@@ -31,6 +31,8 @@ Actions: Move to... shows your folders: rest on a folder to open it, click
 "Move here" in the middle. Copy / Path put the files or their paths on the
 clipboard. Bluetooth uses bluetooth-sendto or blueman-sendto, or opens the
 Bluetooth settings.
+"Add" on a single PDF opens a file chooser (zenity, kdialog or yad): the
+chosen PDFs and images are appended at the end, in "name (merged).pdf".
 From a terminal:  mandarino video.mp4    mandarino --actions photo.jpg
 
 UNINSTALL
@@ -41,6 +43,8 @@ FILES
 - mandarino       the program
 - ffmpeg          audio/video/image engine (static FFmpeg build, GPL)
 - libpdfium.so    PDF engine (PDFium, BSD/Apache)
+- libonnxruntime.so  AI engine for No BG, background removal (ONNX Runtime, MIT)
+- models/         background removal model (IS-Net, Apache-2.0)
 - install.sh      installer
 - licenses/       licenses
 If ffmpeg is missing, the one installed on the system (sudo apt install ffmpeg) is used.

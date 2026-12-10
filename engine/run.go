@@ -32,6 +32,14 @@ func Run(ctx context.Context, actionID string, files []string, prog Progress) Re
 	if prog == nil {
 		prog = func(int, int, float64) {}
 	}
+	// "Add" on a PDF: files[0] is the PDF, the rest (PDFs and images) go at its end,
+	// so the selection is mixed on purpose.
+	if actionID == "pdf:append" {
+		out, err := appendToPDF(ctx, files, func(i int) { prog(i, len(files), 0) })
+		res.add(out, err)
+		return res
+	}
+
 	kind, err := SelectionKind(files)
 	if err != nil {
 		res.Failed = append(res.Failed, Failure{Err: err})
@@ -139,6 +147,8 @@ func runOne(ctx context.Context, actionID string, kind Kind, in string, frac fun
 		return single(halveImage(ctx, in))
 	case "img:compress":
 		return single(compressImage(ctx, in))
+	case "img:nobg":
+		return single(removeBackground(ctx, in, frac))
 	case "vid:gif":
 		return media("v:gif", UniquePath(replaceExt(in, "gif")))
 	case "vid:mp3":

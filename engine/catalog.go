@@ -11,7 +11,9 @@
 //   - images.go    reads, resizes and writes images (pure Go where possible)
 //   - pdfwrite.go  a tiny PDF writer used to turn images into a PDF
 //   - pdf.go       PDF features backed by the pdfium library
-//   - pdfium*.go   the pdfium bindings (Windows: syscall, Linux: cgo/dlopen)
+//   - pdfium.go    the pdfium bindings
+//   - bgremove.go  background removal (IS-Net model on ONNX Runtime)
+//   - native_*.go  loading and calling C libraries (Windows: syscall, Linux: cgo/dlopen)
 //   - names.go     safe output file names ("photo (1).jpg", ...)
 package engine
 
@@ -177,6 +179,7 @@ func ActionsFor(files []string) ([]Action, error) {
 		acts = append(acts,
 			Action{ID: "img:half", Label: "50%", Desc: "Halve the size"},
 			Action{ID: "img:compress", Label: "Compress", Desc: "Make the file smaller"},
+			Action{ID: "img:nobg", Label: "No BG", Desc: "Remove the background"},
 		)
 	case KindVideo:
 		acts = withoutSame(videoTargets)
@@ -195,6 +198,10 @@ func ActionsFor(files []string) ([]Action, error) {
 		}
 		if len(files) > 1 {
 			acts = append(acts, Action{ID: "pdf:merge", Label: "Merge", Desc: "Merge into one PDF"})
+		} else {
+			// The user interface asks which documents to add (an "Open" dialog)
+			// and then runs "pdf:append" with the PDF first and those after it.
+			acts = append(acts, Action{ID: "pdf:add", Label: "Add", Desc: "Add documents at the end"})
 		}
 		// With a single PDF the user interface turns "Split" into a page-range
 		// picker and runs "pdf:extract:A-B" or "pdf:split:A-B" instead.

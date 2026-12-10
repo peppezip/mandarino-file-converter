@@ -16,8 +16,8 @@ import (
 	"sync"
 )
 
-// ToolDir is the folder where the bundled helpers live (ffmpeg and the pdfium
-// library). The app sets it to the folder of its own executable.
+// ToolDir is the folder where the bundled helpers live (ffmpeg, the pdfium
+// and ONNX Runtime libraries, the models folder). The app sets it to the folder of its own executable.
 var ToolDir string
 
 // exeName adds ".exe" on Windows.

@@ -4,7 +4,8 @@
 
 - **Nothing leaves your computer.** Mandarino has no network code at all: no
   update checks, no telemetry, no accounts. Files are converted locally by the
-  bundled `ffmpeg` and `pdfium`. (Bluetooth sends files only to the device you
+  bundled `ffmpeg` and `pdfium`; "No BG" runs its AI model locally with
+  ONNX Runtime. (Bluetooth sends files only to the device you
   pick in the system's own Bluetooth dialog.)
 - **Conversions never modify the originals.** The new file is written next to
   them, with a name that does not overwrite anything.

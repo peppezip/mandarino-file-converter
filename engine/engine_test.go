@@ -381,3 +381,149 @@ func TestPDFium(t *testing.T) {
 		t.Logf("broken PDF: %v", err)
 	}
 }
+
+// TestRemoveBackground runs the real IS-Net model on a simple picture: an
+// orange ball on a plain grey-blue backdrop. The ball must stay opaque and
+// the backdrop must become transparent. Skipped when the runtime or the model
+// is missing (set MANDARINO_TOOLS to a folder that has them).
+func TestRemoveBackground(t *testing.T) {
+	if !BackgroundRemovalAvailable() {
+		t.Skip("ONNX Runtime or the IS-Net model not available (set MANDARINO_TOOLS)")
+	}
+	const w, h = 640, 480
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			c := color.NRGBA{170, 180, 195, 255}
+			dx, dy := float64(x-w/2), float64(y-h/2)
+			if d := dx*dx + dy*dy; d < 150*150 {
+				shade := 1 - 0.4*(dx+dy+300)/600 // light from the top left
+				c = color.NRGBA{uint8(250 * shade), uint8(140 * shade), uint8(30 * shade), 255}
+			}
+			img.SetNRGBA(x, y, c)
+		}
+	}
+	dir := t.TempDir()
+	in := filepath.Join(dir, "ball.jpg")
+	f, _ := os.Create(in)
+	jpeg.Encode(f, img, &jpeg.Options{Quality: 95})
+	f.Close()
+
+	res := Run(context.Background(), "img:nobg", []string{in}, nil)
+	if len(res.Failed) > 0 {
+		t.Fatal(res.Failed[0].Err)
+	}
+	if want := filepath.Join(dir, "ball (no background).png"); len(res.Outputs) != 1 || res.Outputs[0] != want {
+		t.Fatalf("outputs = %v", res.Outputs)
+	}
+	g, _ := os.Open(res.Outputs[0])
+	defer g.Close()
+	out, err := png.Decode(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Bounds().Dx() != w || out.Bounds().Dy() != h {
+		t.Fatalf("size %v", out.Bounds())
+	}
+	alpha := func(x, y int) uint8 { return color.NRGBAModel.Convert(out.At(x, y)).(color.NRGBA).A }
+	if a := alpha(w/2, h/2); a < 200 {
+		t.Errorf("the ball should stay opaque, alpha = %d", a)
+	}
+	for _, p := range [][2]int{{10, 10}, {w - 10, 10}, {10, h - 10}, {w - 10, h - 10}} {
+		if a := alpha(p[0], p[1]); a > 40 {
+			t.Errorf("the background at %v should be transparent, alpha = %d", p, a)
+		}
+	}
+}
+
+// TestAppendToPDF adds a PDF and two images at the end of a PDF with the real
+// pdfium library and checks the order of the pages by their colour.
+func TestAppendToPDF(t *testing.T) {
+	a, _ := ActionsFor([]string{"one.pdf"})
+	b, _ := ActionsFor([]string{"one.pdf", "two.pdf"})
+	has := func(list []Action, id string) bool {
+		for _, x := range list {
+			if x.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(a, "pdf:add") || has(b, "pdf:add") {
+		t.Fatal(`"Add" must be offered for one PDF only`)
+	}
+	if _, err := PageCount("does-not-exist.pdf"); err == errNoPDF {
+		t.Skip("pdfium not available (set MANDARINO_TOOLS)")
+	}
+	dir := t.TempDir()
+	solid := func(c color.RGBA) *image.RGBA {
+		img := image.NewRGBA(image.Rect(0, 0, 60, 80))
+		for i := 0; i < len(img.Pix); i += 4 {
+			copy(img.Pix[i:], []uint8{c.R, c.G, c.B, 255})
+		}
+		return img
+	}
+	writePDF := func(name string, cols ...color.RGBA) string {
+		var pages []pdfImage
+		for _, c := range cols {
+			pages = append(pages, fromImage(solid(c)))
+		}
+		p := filepath.Join(dir, name)
+		if err := writeFile(p, func(w *bufio.Writer) error { return writeImagesPDF(w, pages) }); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	red, green, blue := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 255, 0, 255}, color.RGBA{0, 0, 255, 255}
+	yellow, black := color.RGBA{255, 255, 0, 255}, color.RGBA{0, 0, 0, 255}
+	base := writePDF("contract.pdf", red, red)
+	extra := writePDF("annex.pdf", green, blue)
+	png1 := filepath.Join(dir, "signature.png")
+	f, _ := os.Create(png1)
+	png.Encode(f, solid(yellow))
+	f.Close()
+	jpg1 := filepath.Join(dir, "id card.jpg")
+	f, _ = os.Create(jpg1)
+	jpeg.Encode(f, solid(black), nil)
+	f.Close()
+	before, _ := os.ReadFile(base)
+
+	r := Run(context.Background(), "pdf:append", []string{base, extra, png1, jpg1}, nil)
+	if len(r.Failed) > 0 {
+		t.Fatal(r.Failed[0].Err)
+	}
+	if len(r.Outputs) != 1 || filepath.Base(r.Outputs[0]) != "contract (merged).pdf" {
+		t.Fatalf("outputs %v", r.Outputs)
+	}
+	if after, _ := os.ReadFile(base); !bytes.Equal(before, after) {
+		t.Fatal("the original PDF was modified")
+	}
+	want := []color.RGBA{red, red, green, blue, yellow, black}
+	var got []color.RGBA
+	err := PDF.Render(r.Outputs[0], 20, func(page, total int, img *image.RGBA) error {
+		b := img.Bounds()
+		got = append(got, img.RGBAAt(b.Dx()/2, b.Dy()/2))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != len(want) {
+		t.Fatalf("%d pages, want %d", len(got), len(want))
+	}
+	near := func(a, b uint8) bool { return int(a)-int(b) < 40 && int(b)-int(a) < 40 }
+	for i := range want {
+		g, w := got[i], want[i]
+		if !near(g.R, w.R) || !near(g.G, w.G) || !near(g.B, w.B) {
+			t.Errorf("page %d has colour %v, want %v", i+1, g, w)
+		}
+	}
+
+	// anything else is refused with a clear message
+	txt := filepath.Join(dir, "notes.txt")
+	os.WriteFile(txt, []byte("hi"), 0o644)
+	r = Run(context.Background(), "pdf:append", []string{base, txt}, nil)
+	if len(r.Failed) != 1 || !strings.Contains(r.Failed[0].Err.Error(), "only PDFs and images") {
+		t.Fatalf("%+v", r)
+	}
+}

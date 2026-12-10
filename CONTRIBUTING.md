@@ -25,7 +25,7 @@ file-manager integrations are all welcome.
 | `fileops_linux.go`, `places_linux.go` | The actions and the places of the folder browser |
 | `install_linux.go` | `--install` / `--uninstall` for Nautilus, Nemo, Caja, Dolphin, Thunar |
 | `demo_linux.go` | `--demo`: renders the README animations and the social preview |
-| `scripts/` | `fetch-deps.sh` (ffmpeg/pdfium), `build.sh` (release archives), `mkrsrc.py` (Windows icon/manifest) |
+| `scripts/` | `fetch-deps.sh` (ffmpeg/pdfium/ONNX Runtime/model), `build.sh` (release archives), `mkrsrc.py` (Windows icon/manifest) |
 | `packaging/` | Files shipped inside the release archives |
 
 There are **no third-party Go modules**: only the standard library (plus cgo
@@ -50,7 +50,7 @@ make screenshots                   # re-renders docs/screenshots with the real d
 make demo                          # re-renders the README animations and the social preview (Linux)
 ```
 
-`-unsafeptr=false` is needed because talking to Win32, COM, X11 and pdfium
+`-unsafeptr=false` is needed because talking to Win32, COM, X11, pdfium and ONNX Runtime
 requires converting between `uintptr` and pointers on purpose.
 
 ## Adding a conversion

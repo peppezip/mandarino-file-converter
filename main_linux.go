@@ -55,7 +55,7 @@ func main() {
 	if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
 	}
-	engine.ToolDir = filepath.Dir(exe) // bundled ffmpeg and libpdfium.so live next to the binary
+	engine.ToolDir = filepath.Dir(exe) // bundled ffmpeg, libpdfium.so, libonnxruntime.so and models/ live next to the binary
 
 	args := os.Args[1:]
 	if len(args) == 0 {
@@ -160,6 +160,19 @@ func runWheel(kind wheelKind, args []string) int {
 		return 0
 	}
 	action, files := out.Pick, m.files
+	if action.ID == "pdf:add" && len(files) == 1 {
+		// "Add" on a PDF: ask which documents go at its end, then merge.
+		title := "Add to " + filepath.Base(files[0]) + " (PDFs and images, they go at the end)"
+		chosen, err := chooseFiles(title, filepath.Dir(files[0]), addFilter)
+		if err != nil {
+			notify(appName, err.Error(), true)
+			return 1
+		}
+		if len(chosen) == 0 {
+			return 0
+		}
+		action, files = &appendAction, appendFiles(files[0], chosen)
+	}
 
 	// 2. the job, with the progress wheel if it takes more than a moment
 	finished := make(chan struct{})

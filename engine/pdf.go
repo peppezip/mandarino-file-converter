@@ -1,12 +1,14 @@
 package engine
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"image"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // PDFBackend is the set of PDF operations Mandarino needs. It is implemented
@@ -71,6 +73,67 @@ func mergePDFs(files []string) (string, error) {
 	data, err := PDF.Merge(files)
 	if err != nil {
 		return "", err
+	}
+	out := UniquePath(withSuffix(files[0], " (merged)", "pdf"))
+	if err := os.WriteFile(out, data, 0o644); err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// appendToPDF adds documents at the end of a PDF: files[0] is the PDF, the
+// others are PDFs (all their pages) or images (one A4 page each), in order.
+// The original is not modified: the result is "<name> (merged).pdf".
+func appendToPDF(ctx context.Context, files []string, prog func(i int)) (string, error) {
+	if PDF == nil {
+		return "", errNoPDF
+	}
+	if len(files) < 2 {
+		return "", errors.New("choose the documents to add")
+	}
+	if KindOf(files[0]) != KindPDF {
+		return "", fmt.Errorf("%s is not a PDF", filepath.Base(files[0]))
+	}
+	inputs := []string{files[0]}
+	names := map[string]string{} // temporary PDF -> image it was made from (for errors)
+	defer func() {
+		for tmp := range names {
+			os.Remove(tmp)
+		}
+	}()
+	for i, f := range files[1:] {
+		prog(i + 1)
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		switch KindOf(f) {
+		case KindPDF:
+			inputs = append(inputs, f)
+		case KindImage:
+			page, err := imagePage(ctx, f)
+			if err != nil {
+				return "", err
+			}
+			tmp, err := tempFile(".pdf")
+			if err != nil {
+				return "", err
+			}
+			names[tmp] = f
+			if err := writeFile(tmp, func(w *bufio.Writer) error { return writeImagesPDF(w, []pdfImage{page}) }); err != nil {
+				return "", fmt.Errorf("%s: %w", filepath.Base(f), err)
+			}
+			inputs = append(inputs, tmp)
+		default:
+			return "", fmt.Errorf("%s: only PDFs and images can be added", filepath.Base(f))
+		}
+	}
+	data, err := PDF.Merge(inputs)
+	if err != nil {
+		msg := err.Error()
+		for tmp, f := range names {
+			msg = strings.ReplaceAll(msg, filepath.Base(tmp), filepath.Base(f))
+		}
+		return "", errors.New(msg)
 	}
 	out := UniquePath(withSuffix(files[0], " (merged)", "pdf"))
 	if err := os.WriteFile(out, data, 0o644); err != nil {

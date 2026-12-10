@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Builds Mandarino and packages ready-to-use archives in dist/.
 #
-#   dist/Mandarino-<version>-windows-x64.zip     Mandarino.exe + ffmpeg.exe + pdfium.dll + docs
-#   dist/mandarino-<version>-linux-x64.tar.gz    mandarino + ffmpeg + libpdfium.so + install.sh + docs
+#   dist/Mandarino-<version>-windows-x64.zip     Mandarino.exe + ffmpeg.exe + pdfium.dll
+#                                                + onnxruntime.dll (+ VC++ runtime) + models/ + docs
+#   dist/mandarino-<version>-linux-x64.tar.gz    mandarino + ffmpeg + libpdfium.so + libonnxruntime.so
+#                                                + models/ + install.sh + docs
 #
 # Usage: scripts/build.sh [version] [windows|linux|all]
 # Run scripts/fetch-deps.sh first to get ffmpeg and pdfium (without them only
@@ -24,16 +26,22 @@ build_windows() {
   echo "Building Windows x64..."
   GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
     -ldflags "-H=windowsgui -s -w -X main.appVersion=$VERSION" -o "$stage/Mandarino.exe" .
-  sed "s/\$/\r/" packaging/windows/README.txt > "$stage/README.txt"   # Windows line endings for Notepad
+  sed "s/\r\$//; s/\$/\r/" packaging/windows/README.txt > "$stage/README.txt"   # Windows line endings for Notepad
   cp LICENSE "$stage/licenses/Mandarino-LICENSE.txt"
   cp THIRD_PARTY_NOTICES.md "$stage/licenses/"
   if [ -f third_party/windows/ffmpeg.exe ]; then
     cp third_party/windows/ffmpeg.exe third_party/windows/pdfium.dll "$stage/"
     cp third_party/windows/PDFium-LICENSE.txt "$stage/licenses/" 2>/dev/null || true
+    # background removal (optional: the action reports what is missing)
+    if [ -f third_party/windows/onnxruntime.dll ]; then
+      cp third_party/windows/onnxruntime.dll third_party/windows/msvcp140*.dll third_party/windows/vcruntime140*.dll "$stage/"
+      cp -R third_party/windows/models "$stage/"
+      cp third_party/windows/ONNXRuntime-LICENSE.txt third_party/windows/MSVC-Runtime-LICENSE.txt "$stage/licenses/"
+    fi
   else
     echo "  (third_party/windows missing: run scripts/fetch-deps.sh windows)"
   fi
-  (cd "$DIST" && rm -f "Mandarino-$VERSION-windows-x64.zip" && zip -q -9 -r "Mandarino-$VERSION-windows-x64.zip" Mandarino)
+  (cd "$DIST" && rm -f "Mandarino-$VERSION-windows-x64.zip" && zip -q -6 -r "Mandarino-$VERSION-windows-x64.zip" Mandarino)
   rm -rf "$stage"
   echo "  -> dist/Mandarino-$VERSION-windows-x64.zip"
 }
@@ -50,6 +58,11 @@ build_linux() {
   if [ -f third_party/linux/ffmpeg ]; then
     cp third_party/linux/ffmpeg third_party/linux/libpdfium.so "$stage/"
     cp third_party/linux/PDFium-LICENSE.txt "$stage/licenses/" 2>/dev/null || true
+    if [ -f third_party/linux/libonnxruntime.so ]; then
+      cp third_party/linux/libonnxruntime.so "$stage/"
+      cp -R third_party/linux/models "$stage/"
+      cp third_party/linux/ONNXRuntime-LICENSE.txt "$stage/licenses/"
+    fi
   else
     echo "  (third_party/linux missing: run scripts/fetch-deps.sh linux)"
   fi

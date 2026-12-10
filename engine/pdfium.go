@@ -18,7 +18,7 @@ import (
 //
 // The library is loaded at run time from the program folder, so Mandarino
 // still starts (without PDF features) if it is missing. Each platform provides
-// a tiny "native" layer (pdfium_windows.go, pdfium_linux.go) that can load the
+// a tiny "native" layer (native_windows.go, native_linux.go) that can load the
 // library, call a function by name with integer/pointer arguments, and manage
 // native memory. Everything else lives here and is shared.
 //
@@ -38,6 +38,11 @@ type native interface {
 	free(p uintptr)
 	copyIn(dst uintptr, src []byte)
 	copyOut(src uintptr, n int) []byte
+	// sym returns the address of a function resolved by open.
+	sym(fn string) uintptr
+	// callPtr invokes the function at address fn (for function tables such as
+	// the one ONNX Runtime hands out).
+	callPtr(fn uintptr, args ...uintptr) uintptr
 	// writeCallback returns the address of a C-callable function
 	// int WriteBlock(FPDF_FILEWRITE*, const void* data, unsigned long size)
 	// that forwards the data to onWriteBlock.
@@ -96,6 +101,7 @@ func (p *pdfium) load() error {
 			p.loadErr = fmt.Errorf("could not load %s: %w", libName, err)
 			continue
 		}
+		setWriteLib(lib)
 		p.lib, p.loadErr = lib, nil
 		p.lib.call("FPDF_InitLibrary")
 		return nil

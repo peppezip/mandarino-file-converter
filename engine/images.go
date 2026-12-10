@@ -568,6 +568,29 @@ func compressImage(ctx context.Context, in string) (string, error) {
 	}
 }
 
+// imagePage prepares one image file to become a PDF page.
+func imagePage(ctx context.Context, f string) (pdfImage, error) {
+	data, err := os.ReadFile(f)
+	if err != nil {
+		return pdfImage{}, err
+	}
+	// JPGs that need no rotation are embedded as they are (no quality loss)
+	if NormExt(f) == "jpg" && jpegOrientation(data) == 1 {
+		if cfg, err := jpeg.DecodeConfig(bytes.NewReader(data)); err == nil && (cfg.ColorModel == color.YCbCrModel || cfg.ColorModel == color.GrayModel) {
+			comps := 3
+			if cfg.ColorModel == color.GrayModel {
+				comps = 1
+			}
+			return pdfImage{w: cfg.Width, h: cfg.Height, jpeg: data, comps: comps}, nil
+		}
+	}
+	img, err := loadImage(ctx, f)
+	if err != nil {
+		return pdfImage{}, fmt.Errorf("%s: %w", filepath.Base(f), err)
+	}
+	return fromImage(img), nil
+}
+
 // imagesToPDF puts the images in one PDF, one image per page.
 func imagesToPDF(ctx context.Context, files []string, prog func(i int)) (string, error) {
 	pages := make([]pdfImage, 0, len(files))
@@ -578,26 +601,11 @@ func imagesToPDF(ctx context.Context, files []string, prog func(i int)) (string,
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		data, err := os.ReadFile(f)
+		page, err := imagePage(ctx, f)
 		if err != nil {
 			return "", err
 		}
-		// JPGs that need no rotation are embedded as they are (no quality loss)
-		if NormExt(f) == "jpg" && jpegOrientation(data) == 1 {
-			if cfg, err := jpeg.DecodeConfig(bytes.NewReader(data)); err == nil && (cfg.ColorModel == color.YCbCrModel || cfg.ColorModel == color.GrayModel) {
-				comps := 3
-				if cfg.ColorModel == color.GrayModel {
-					comps = 1
-				}
-				pages = append(pages, pdfImage{w: cfg.Width, h: cfg.Height, jpeg: data, comps: comps})
-				continue
-			}
-		}
-		img, err := loadImage(ctx, f)
-		if err != nil {
-			return "", fmt.Errorf("%s: %w", filepath.Base(f), err)
-		}
-		pages = append(pages, fromImage(img))
+		pages = append(pages, page)
 	}
 	var out string
 	if len(files) == 1 {

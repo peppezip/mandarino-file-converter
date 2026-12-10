@@ -83,11 +83,13 @@ Conversions never touch the originals: the new file appears next to them.
 Everything happens on your PC, without internet.
 
 Formats:
-• Images: JPG, PNG, WebP, BMP, TIFF, GIF, ICO, PDF, 50%, Compress
+• Images: JPG, PNG, WebP, BMP, TIFF, GIF, ICO, PDF, 50%, Compress,
+  No BG (removes the background, transparent PNG)
   (HEIC and AVIF can be opened too)
 • Video: MP4, MKV, MOV, WebM, AVI, animated GIF, extract MP3, Compress, Mute
 • Audio: MP3, WAV, FLAC, M4A, OGG, Opus
-• PDF: pages to PNG or JPG, Merge several PDFs, Split (choose the pages)`
+• PDF: pages to PNG or JPG, Merge several PDFs, Split (choose the pages),
+  Add (put other PDFs or images at the end of one PDF)`
 
 func trayMenu() {
 	menu, _, _ := pCreatePopupMenu.Call()

@@ -4,6 +4,27 @@ All notable changes are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-10
+
+### Added
+- **Add** (one PDF): choose PDFs and images in the standard "Open" dialog and
+  they are appended, in name order, at the end of the PDF. The original stays
+  as it is: the result is "name (merged).pdf". Images become A4 pages.
+  On Linux the dialog is zenity, kdialog or yad.
+
+## [1.1.0] - 2026-12-10
+
+### Added
+- **No BG** (images): removes the background and saves
+  "photo (no background).png" with transparency. It runs the IS-Net model
+  (DIS, Apache-2.0) on ONNX Runtime, entirely offline; the release archives
+  bundle the runtime and the model (about 180 MB).
+
+### Changed
+- The pdfium bindings became a small shared "native" layer
+  (`engine/native_*.go`) that also calls ONNX Runtime.
+- CI: jobs time out after 30 minutes, apt retries, the model is cached.
+
 ## [1.0.1] - 2026-11-10
 
 ### Fixed

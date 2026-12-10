@@ -108,7 +108,7 @@ func main() {
 	pOleInitialize.Call(0) // COM + OLE drag & drop on this (UI) thread
 
 	exe, _ := os.Executable()
-	engine.ToolDir = filepath.Dir(exe) // ffmpeg.exe and pdfium.dll live next to Mandarino.exe
+	engine.ToolDir = filepath.Dir(exe) // ffmpeg.exe, pdfium.dll, onnxruntime.dll and models\ live next to Mandarino.exe
 
 	if !gdipStart() {
 		messageBox("Could not initialize graphics (GDI+).", appName, MB_ICONWARNING)
@@ -263,6 +263,21 @@ func onDragKey(kind wheelKind, source uintptr) {
 // launchJob starts the chosen action; called by the wheel.
 func launchJob(a engine.Action, files []string, cx, cy int) {
 	pKillTimer.Call(app.hwnd, timerWatch)
+	if a.ID == "pdf:add" && len(files) == 1 {
+		// "Add" on a PDF: ask which documents go at its end, then merge.
+		// The dialog runs on its own thread; this may be inside a drop, which
+		// must return to File Explorer straight away.
+		pdf := files[0]
+		go func() {
+			sleepMs(150) // let the drag & drop finish first
+			title := "Add to " + filepath.Base(pdf) + " (PDFs and images, they go at the end)"
+			chosen := chooseFiles(title, filepath.Dir(pdf), addFilter, cx, cy)
+			if len(chosen) > 0 {
+				runOnUI(func() { launchJob(appendAction, appendFiles(pdf, chosen), cx, cy) })
+			}
+		}()
+		return
+	}
 	app.nextJob++
 	app.wg.Add(1)
 	j := startJob(app.nextJob, a, files, cx, cy, func(j *job) {

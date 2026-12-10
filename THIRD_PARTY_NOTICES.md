@@ -2,8 +2,8 @@
 
 Mandarino's own source code is released under the MIT license (see `LICENSE`).
 It has **no Go dependencies** besides the standard library. The release
-archives also bundle two independent programs/libraries, which Mandarino runs
-or loads at run time. They are not part of this repository and keep their own
+archives also bundle a few independent programs, libraries and data files, which
+Mandarino runs or loads at run time. They are not part of this repository and keep their own
 licenses.
 
 ## FFmpeg
@@ -29,6 +29,31 @@ for unmodified binaries).
 - License: BSD-3-Clause (PDFium) and Apache-2.0 (some components); the full texts
   are included in the release archives (`licenses/PDFium-LICENSE.txt`).
 - Source code: <https://pdfium.googlesource.com/pdfium/>
+
+## ONNX Runtime
+
+- What: `onnxruntime.dll` (Windows) / `libonnxruntime.so` (Linux), runs the
+  background removal model ("No BG").
+- Builds: official releases, <https://github.com/microsoft/onnxruntime/releases>
+- License: MIT (Copyright (c) Microsoft Corporation); its own third-party
+  notices are included in `licenses/ONNXRuntime-LICENSE.txt`.
+
+## IS-Net model (`models/isnet-general-use.onnx`)
+
+- What: the neural network that tells the subject from the background.
+- Origin: "Highly Accurate Dichotomous Image Segmentation" (DIS), Xuebin Qin
+  et al., <https://github.com/xuebinqin/DIS>; ONNX export as distributed by
+  rembg, <https://github.com/danielgatis/rembg>.
+- License: Apache-2.0.
+
+## Microsoft Visual C++ runtime (Windows only)
+
+- What: `msvcp140.dll`, `msvcp140_1.dll`, `vcruntime140.dll`,
+  `vcruntime140_1.dll`, needed by `onnxruntime.dll` on PCs without the
+  "Visual C++ Redistributable".
+- Unmodified Microsoft files, redistributable under the Visual Studio
+  "Distributable Code" terms (`licenses/MSVC-Runtime-LICENSE.txt`,
+  <https://learn.microsoft.com/visualstudio/releases/2022/redistribution>).
 
 ## System libraries (Linux)
 
